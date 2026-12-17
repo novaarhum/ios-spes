@@ -1,22 +1,29 @@
 # Handoff 2026-12-17 — research, plan, spesctl, tracker setup
 
-- The user's phone is a **Redmi Note 11 (spes, 2201117TG, SM6225, Adreno 610), bootloader LOCKED** on
-  Android 16. Research, plan and references are in `PLAN.md`, `REFS.md`, `docs/research/`.
-- New in this fork: `tools/spesctl` (Rust, wraps `op10tool` + `oneios-tool`; `cargo build --release`
-  in `tools/spesctl`), `PLAN.md`, `REFS.md`, `docs/research/{hardware,ports}.md`, tracker skill
-  `.claude/skills/iosonand-tracker/SKILL.md`, AGENTS.md rules (crate-import + tracker), `.gitignore`.
-- Tracker: `novaarhum/ios-spes` registered on 2026-12-17 (repo-add claim 86, fork 807, lineage
-  fork-of AdyaGMD/ios-spes + 6 uses). Prefs: updates `ask`, posts `ask`. Area states left as the
-  existing evidence rows (this fork has not booted yet); update `boot` after the first boot with the
-  user's yes.
-- `op10tool`: `cargo install --git https://github.com/akshaynexus/iOSPlus10 op10tool` fails in
-  cargo's submodule fetch: `external/UniXNU` pins `drivers/NativeMetal` at `c6d29caa`, which GitHub
-  answers 404/422 for. Workaround: the `tools/op10tool` crate has no path deps; build it from a
-  plain clone with `cargo install --path tools/op10tool` (no submodules needed).
-  `oneios-tool`: `cargo install --git https://github.com/akshaynexus/OneiOS oneios-tool` (in progress).
-- Next: user unlocks bootloader (Mi Unlock, wipes phone), then fork, tracker
-  `status-set` after the RAM-only diagnostic, live FDT capture and RAM-only diagnostic (PLAN.md steps 1–2).
-- Local tooling installed outside the repo: node/curl/git/adb/gh/cargo in `~/.local/bin`, `~/.cargo/bin`;
+- Phone: **Redmi Note 11 (spes, 2201117TG, SM6225, Adreno 610)**, Android 16. **Bootloader
+  verified UNLOCKED** over fastboot (`unlocked: yes`, `Device unlocked: true`, critical unlocked);
+  the `ro.boot.flash.locked=1` prop was stale.
+- **Milestone 2026-12-17: RAM-only XNU diagnostic booted** (`docs/BOOT-2026-12-17.md`): live FDT
+  captured via temporary OrangeFox R11.1_2 recovery (`dtb/spes-live.dtb`, ignored, 402,765 B),
+  kernel from base CI artifact run `40691030657` (`bdc2682e`), built
+  `shim/out/spes-diagnostic.img` (sha256 `0ac7914f…f0c690`), `fastboot boot` -> phone framebuffer
+  console showed `*** SWEET userspace: init running as PID 1 ***` + repeated
+  `SWEET init: still alive` (user observed; no persistent log, `sweetlog=0`). No partition written.
+- Tracker: `novaarhum/ios-spes` registered (repo-add claim 86, fork 807, lineage fork-of
+  AdyaGMD/ios-spes + 6 uses). Prefs: updates `ask`, posts `ask`. `boot` status update proposed
+  (awaiting user yes): keep `in-progress`, detail = RAM diagnostic + PID 1 observation, source =
+  `docs/BOOT-2026-12-17.md` on the pushed commit.
+- Local build setup (no sudo): Ubuntu debs extracted into `~/.local/cross` (clang-18, gcc-15
+  aarch64 cross, binutils, cpio); wrappers `~/.local/bin/clang`, `~/.local/bin/cpio`,
+  `~/.local/xtool/bin/aarch64-linux-gnu-*` (add `~/.local/xtool/bin` to PATH before building);
+  AOSP `mkbootimg.py` in `research/mkbootimg/` (ignored). `op10tool` installed from
+  `/tmp/opencode/iOSPlus10` (`cargo install --path tools/op10tool --locked`); `oneios-tool`
+  installed from git. `spesctl` built (`tools/spesctl/target/release/spesctl`), tested with stub.
+- Next: return phone to Android, then decide on the iOS root build (needs iPhone X 16.7.16 IPSW +
+  apfs-fuse/hfsplus; `mkiosroot.sh` wants sudo/loop mounts, or use macOS) and confirm the
+  **userdata wipe** before installing anything. Hardware steps after root: screen/GPU (see PLAN.md
+  steps 2–8); USB live log needs the Khaje Femto USB2 PHY enabled (`spesctl` wraps the host side).
+- Local tooling outside repo: node/curl/git/adb/fastboot/gh in `~/.local/bin`, cargo in `~/.cargo/bin`;
   tracker CLI at `~/.local/share/iosonand/cli.mjs` (sha256 b8cc15d6…).
 
 # all48 garbled -> 0168 reverted; 0169 cached-PTE experiment, 2026-10-28
