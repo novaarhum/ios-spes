@@ -1,0 +1,15 @@
+[package]
+name = "spesctl"
+version = "0.1.0"
+edition = "2021"
+description = "One debug entry point for the Redmi Note 11 (spes) iOS port: wraps op10tool (iOSPlus10, native USB boot) and oneios-tool (OneiOS, adb/hosted boot)"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "spesctl"
+path = "src/main.rs"
+
+[dependencies]
+# Popular crates.io library for the CLI, per the port's crate-import rule.
+clap = { version = "4", features = ["derive", "env"] }

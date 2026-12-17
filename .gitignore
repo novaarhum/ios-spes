@@ -4,6 +4,7 @@ dtb/
 recovery/
 # third-party/Apple sources fetched for reading
 research/
+!docs/research/
 shim/out/
 xnu/out/
 xnu/out-*/
@@ -11,3 +12,15 @@ __pycache__/
 
 # Finder metadata
 .DS_Store
+
+# iOSOnAnd tracker: keys and queue stay out of git
+.env
+.env.*
+cli.mjs
+TRACKER_QUEUE.md
+
+# side-by-side reference clones (see REFS.md for branch + commit pins)
+references/
+
+# Rust build output
+tools/spesctl/target/

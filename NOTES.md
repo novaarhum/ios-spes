@@ -1,3 +1,17 @@
+# Handoff 2026-12-17 — research, plan, spesctl, tracker setup
+
+- The user's phone is a **Redmi Note 11 (spes, 2201117TG, SM6225, Adreno 610), bootloader LOCKED** on
+  Android 16. Research, plan and references are in `PLAN.md`, `REFS.md`, `docs/research/`.
+- New in this fork: `tools/spesctl` (Rust, wraps `op10tool` + `oneios-tool`; `cargo build --release`
+  in `tools/spesctl`), `PLAN.md`, `REFS.md`, `docs/research/{hardware,ports}.md`, tracker skill
+  `.claude/skills/iosonand-tracker/SKILL.md`, AGENTS.md rules (crate-import + tracker), `.gitignore`.
+- Tracker: repo not yet added (needs `gh auth login` + fork of AdyaGMD/ios-spes under the user's
+  account); phone slug `redmi-note-11`.
+- Next: user unlocks bootloader (Mi Unlock, wipes phone) + `gh auth login`; then fork, tracker
+  `repo-add`/`repo-lineage`/`status-set`, live FDT capture and RAM-only diagnostic (PLAN.md steps 1–2).
+- Local tooling installed outside the repo: node/curl/git/adb/gh/cargo in `~/.local/bin`, `~/.cargo/bin`;
+  tracker CLI at `~/.local/share/iosonand/cli.mjs` (sha256 b8cc15d6…).
+
 # all48 garbled -> 0168 reverted; 0169 cached-PTE experiment, 2026-10-28
 
 - all48 log research/spes-all48-boot.txt (5790 lines, flush #16): every created
