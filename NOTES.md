@@ -5,10 +5,17 @@
 - New in this fork: `tools/spesctl` (Rust, wraps `op10tool` + `oneios-tool`; `cargo build --release`
   in `tools/spesctl`), `PLAN.md`, `REFS.md`, `docs/research/{hardware,ports}.md`, tracker skill
   `.claude/skills/iosonand-tracker/SKILL.md`, AGENTS.md rules (crate-import + tracker), `.gitignore`.
-- Tracker: repo not yet added (needs `gh auth login` + fork of AdyaGMD/ios-spes under the user's
-  account); phone slug `redmi-note-11`.
-- Next: user unlocks bootloader (Mi Unlock, wipes phone) + `gh auth login`; then fork, tracker
-  `repo-add`/`repo-lineage`/`status-set`, live FDT capture and RAM-only diagnostic (PLAN.md steps 1–2).
+- Tracker: `novaarhum/ios-spes` registered on 2026-12-17 (repo-add claim 86, fork 807, lineage
+  fork-of AdyaGMD/ios-spes + 6 uses). Prefs: updates `ask`, posts `ask`. Area states left as the
+  existing evidence rows (this fork has not booted yet); update `boot` after the first boot with the
+  user's yes.
+- `op10tool`: `cargo install --git https://github.com/akshaynexus/iOSPlus10 op10tool` fails in
+  cargo's submodule fetch: `external/UniXNU` pins `drivers/NativeMetal` at `c6d29caa`, which GitHub
+  answers 404/422 for. Workaround: the `tools/op10tool` crate has no path deps; build it from a
+  plain clone with `cargo install --path tools/op10tool` (no submodules needed).
+  `oneios-tool`: `cargo install --git https://github.com/akshaynexus/OneiOS oneios-tool` (in progress).
+- Next: user unlocks bootloader (Mi Unlock, wipes phone), then fork, tracker
+  `status-set` after the RAM-only diagnostic, live FDT capture and RAM-only diagnostic (PLAN.md steps 1–2).
 - Local tooling installed outside the repo: node/curl/git/adb/gh/cargo in `~/.local/bin`, `~/.cargo/bin`;
   tracker CLI at `~/.local/share/iosonand/cli.mjs` (sha256 b8cc15d6…).
 

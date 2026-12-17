@@ -50,8 +50,11 @@ Hardware: [docs/research/hardware.md](docs/research/hardware.md) · Ports & refe
 
 - **Fork base: `AdyaGMD/ios-spes`, branch `spes`** (`bdc2682efd6398f61185eab398361b066bf93794`),
   the only port that boots this phone. It is itself a fork of `MakrSas/ios-topaz` (`topaz`), which
-  ports `dipa-studio/ios-sweet` (`main`). This directory is a clone of that base with upstream
-  remote `upstream`; the user's fork will be `origin` (pending `gh auth login`).
+  ports `dipa-studio/ios-sweet` (`main`).
+- **Fork: `novaarhum/ios-spes` branch `spes`** (pushed; first commit `771eef4`, upstream `bdc2682e`).
+  Remote `upstream` = AdyaGMD/ios-spes; `origin` = `https://github.com/novaarhum/ios-spes.git`.
+  References cloned beside it in `references/` (gitignored): `ios-rain`, `ios-topaz`, `ios-sweet`,
+  `hakios-device-sapphiren`, `ios-flame`.
 - Lineage for the tracker: `fork-of AdyaGMD/ios-spes`; `uses` `taynotfound/ios-rain`,
   `MakrSas/ios-topaz`, `dipa-studio/ios-sweet`, `oosexgang/hakios-xnu-kernel`,
   `akshaynexus/iOSPlus10`, `akshaynexus/OneiOS`, `NWylynko/ios-flame`.
@@ -142,14 +145,22 @@ Each step ends with a tracker status update (`status-set`, source = pushed commi
    pattern), Bluetooth (WCN3990 BT), cellular data, camera, USB live log. Record features with
    `feature-add` only when a log shows them working.
 
-## Tracker (after fork exists)
+## Tracker (registered 2026-12-17)
 
-`login` (gh gist proof) → `repo-add <OWNER>/<repo> --device redmi-note-11` (tracked phone) →
-`repo-lineage … --relation fork-of --base AdyaGMD/ios-spes`, and `--relation uses` for each
-reference → `status-set redmi-note-11 <area> in-progress --detail "plan" --source <repo link>` for
-boot, touch, gpu, gles, wifi, audio, video-encode; record known GPU issues with `gpu-issue-add`
-(white-widgets/video-encode, black-ui, gpu-fault) citing sources once observed on this phone.
-Tracker prefs in `~/.config/iosonand/agent-prefs.json` are asked once.
+- `login` as `novaarhum` (gist proof); prefs written to `~/.config/iosonand/agent-prefs.json`:
+  `updates: ask`, `posts: ask`.
+- `repo-add novaarhum/ios-spes --device redmi-note-11 --branch spes` — claim id 86, fork id 807,
+  verified `fork-claim`, maintainer `novaarhum`, mode `native`.
+- `repo-lineage`: `fork-of AdyaGMD/ios-spes`; `uses dipa-studio/ios-sweet`, `MakrSas/ios-topaz`,
+  `taynotfound/ios-rain`, `oosexgang/hakios-xnu-kernel`, `akshaynexus/iOSPlus10`,
+  `akshaynexus/OneiOS` (notes point at REFS.md).
+- **No `status-set` yet**: the phone's area rows already carry the evidence from AdyaGMD/ios-spes
+  and MsD0S2000/hakios-spesnel (gles gpu works, touch/wifi works, metal in-progress, boot
+  in-progress, audio broken, haptics broken). This fork has not booted the phone yet, so no area
+  changed; per skill rule 5 nothing is overwritten with a weaker claim. After the first RAM-only
+  diagnostic, update `boot` (and any area the log proves) with the public log/commit link, with
+  the user's yes (prefs `ask`). Known GPU issues (`white-widgets`/video-encode, `black-ui`,
+  `gpu-fault`) get `gpu-issue-add` only once observed on this phone; images always asked first.
 
 ## Risks
 
