@@ -32,15 +32,21 @@
   `tools/build-spes-ios.sh xnu/out/kernel.development.sweet dtb/spes-live.dtb`; ADT
   `shim/out/spes-ios.adt` (9,748 B, D22AP `/product` props) and cmdline `rd=ufsroot0
   ufsroot=userdata ... ufsrw=1 rootrw=1` (see script for the full line).
-- Tracker: claim 129 approved, so `novaarhum/ios-spes` now maintains `redmi-note-11`; `boot` is
-  still `in-progress` with the 2026-12-17 diagnostic/PID-1 detail. The 2026-12-18 first full boot
-  is recorded in `docs/BOOT-2026-12-18.md`; a `status-set ... boot works` update is proposed but
-  **not sent** (prefs `updates: ask`; waiting for the user's yes). Touch/wallpaper/performance
-  details are in the boot doc; do not claim GPU acceleration or wallpaper from this boot.
-- Next: pull the persistent `SWEETLOG` ring from the end of `userdata` (temporary recovery + adb,
-  no flash), then try the multi-core/graphics boot image (`tools/build-spes-ios-graphics.sh`) and
-  the Mesa/EAGL userland injection; the current root is stock IPSW userland plus SWEET root tweaks
-  and the boot used `cpus=1` with no `spesgpu*` flags.
+- Tracker: **updated** on 2026-12-18 after the user's go-ahead: `boot` is now `works`
+  (history 2504, `os_version` iOS 16.7.16), detail = first full boot from the Linux-built HFSX
+  root (Home Screen, icons, touch; no wallpaper and very slow, `cpus=1`, stock userland, no
+  GPU/Mesa/EAGL), source = the pushed `docs/BOOT-2026-12-18.md` (`01f706c`). Touch was already
+  `works` from the Reddit claim; GLES is still `works` from the base repo claim (not proven by
+  this boot). Do not claim GPU acceleration or wallpaper from this boot.
+- Second test image built host-only: `shim/out/spes-ios-smp4.img` (17,735,680 B; sha256
+  `3ddc5c86bfe61e4c34a8921668b92ab10fe5486ba2b85041a0db6cefaf12a35e`) via
+  `tools/build-spes-ios-optimized.sh` — `cpus=4`, 60 Hz composition, `sweetlog=1`, no GPU flags.
+  `fastboot boot shim/out/spes-ios-smp4.img` was sent/booted OKAY on 2026-12-18 (0.74 s); result
+  on screen pending owner report.
+- Next: record the smp4 boot result, pull the persistent `SWEETLOG` ring from the end of
+  `userdata` (temporary OrangeFox recovery + `tools/sweet-log-pull.sh`, read-only), then the
+  Mesa/EAGL userland injection (needs macOS `codesign`/iOS SDK or a macOS CI runner) for GPU and
+  wallpaper; the current root is stock IPSW userland plus SWEET root tweaks.
 - Build helpers outside git: `~/.cache/spes-root-build/{init.sh,run.sh,make-initramfs.sh,qcmd.py}`
   (also in `/tmp/opencode/` while this host session lasts); APFS tars retained at
   `~/.cache/ipsw/tars/{os,sysos,appos}.tar` for a fast rebuild. For the cross binutils set
