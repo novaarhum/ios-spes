@@ -95,10 +95,19 @@ MKBOOTIMG="$PWD/research/mkbootimg/mkbootimg.py" CROSS_COMPILE=aarch64-linux-gnu
   `glsync=1`, `sweetkeys=1`, `sweethw=0`, `sweetlog=1`, `sweetfb_noconsole=1`, plus a
   `wlan_mac=` derived from the live FDT (value not recorded here).
 
+## Flashed and booted (result pending)
+
+On 2026-12-18, after explicit user approval, the phone was rebooted from OrangeFox recovery to
+fastboot and `userdata` was written with `~/.cache/spes-ios-root-gpu.simg`:
+`fastboot -S 512M flash userdata ...` wrote all 24 sparse chunks OKAY in 286.363 s
+(`research/flash-userdata-gpu.log`; only the usual harmless `super` AVB fetch warning appeared).
+Then `fastboot boot shim/out/spes-ios-graphics.img` reported `Sending 'boot.img' (17320 KB) OKAY
+[0.374s]`, `Booting OKAY [0.327s]` (`research/boot-gpu-20261218.log`). The phone left fastboot
+and is booting this image; it has not been observed, and the SWEETLOG has not been pulled.
+
 ## Not done yet
 
-- The new sparse image has **not** been flashed, and the graphics image has **not** been booted.
-  Flashing `userdata` again needs explicit user confirmation first.
+- Owner observation of the GPU boot is pending.
 - `RedwoodAudio.driver` is built but not installed; the HAL plug-in layout was not changed and no
   audio boot arguments are in the image.
 - GPU acceleration, wallpaper and smoothness are not claimed until the phone boots this image and

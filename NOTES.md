@@ -34,15 +34,18 @@
   tools/build-spes-ios-graphics.sh xnu/out/kernel.development.sweet dtb/spes-live.dtb`
   (kernel sha `12d4f777...`; cpus=6, sweetfb_hz=60, spesgpu=1 spesgpuprobe=1 spesgpu_mhz=300
   glsync=1, sweetkeys=1, sweetlog=1; wlan_mac from live FDT not recorded here).
-- **Phone state**: booted in OrangeFox R11.1_2 MIUI recovery with root adb (from the log pull);
-  `recovery` adb shell works. **No flash/boot of the new images yet.**
-- **Next**: ask the user for explicit approval to flash `userdata` with
-  `~/.cache/spes-ios-root-gpu.simg` (phone in fastboot; `fastboot -S 512M flash userdata ...`),
-  then `fastboot boot shim/out/spes-ios-graphics.img`. The user must re-enter fastboot
-  (Power+Vol-Down) if exiting OrangeFox/rebooting; tell/ask before rebooting. After boot, pull
-  SWEETLOG again via OrangeFox and look for `SPES GL` preflight/renderer lines, GPU service,
-  wallpaper smoothness and touch->swap latencies. Update docs/commit; tracker prefs `ask` —
-  no new tracker update (boot remains `works`, history 2504).
+- **Phone state (2026-12-18T10:53Z)**: flashed `userdata` with `~/.cache/spes-ios-root-gpu.simg`
+  after user approval: 24/24 sparse chunks OKAY, `Finished. Total time: 286.363s`
+  (`research/flash-userdata-gpu.log`; the only warning was the usual `super` AVB probe). Then
+  `fastboot boot shim/out/spes-ios-graphics.img`: `Sending 'boot.img' (17320 KB) OKAY [0.374s]`,
+  `Booting OKAY [0.327s]` (`research/boot-gpu-20261218.log`). Phone left fastboot and is now
+  booting the graphics image; owner screen observation pending.
+- **Next**: wait for the user's observation of the GPU boot (Home Screen, wallpaper, smoothness,
+  touch, any crash/reboot). Then pull a fresh SWEETLOG through OrangeFox
+  (`fastboot boot ~/.cache/orangefox/recovery.img`, `tools/sweet-log-pull.sh`) and check for
+  `SPES GL` preflight/renderer lines, GPU service/`spesgpu` gates, frames and `touch -> next
+  swap` latency. Update docs/commit; tracker prefs `ask` — no new tracker update yet (boot remains
+  `works`, history 2504).
 
 ## Earlier today — iPhone X 16.7.16 HFSX root built, flashed and booted
 
