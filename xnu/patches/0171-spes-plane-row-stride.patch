@@ -1,0 +1,14 @@
+Plane bytes-per-row ABI: put each plane's stride where iOS 16 reads it.
+
+IOSurfaceClientGetBytesPerRowOfPlane loads client + 0xe0 + 0x80*plane;
+the plane block itself reads bytes-per-row at +0x10. Writing at +0x08 made
+multi-plane surfaces report 0 bytes per row. This is a small IOSurface result
+layout fix from ios-rain 1045; it does not change allocation or scanout.
+
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@
+-		put32(p, 0x08, pl->bytesPerRow);
++		/* iOS 16 plane ABI: IOSurfaceClientGetBytesPerRowOfPlane reads +0x10. */
++		put32(p, 0x10, pl->bytesPerRow);
+*** End Patch
