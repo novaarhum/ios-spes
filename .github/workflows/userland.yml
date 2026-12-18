@@ -1,0 +1,98 @@
+name: userland
+
+# Build the iOS GPU userland (HackiOS Mesa freedreno libOSMesa.8.dylib and the guarded
+# EAGL bridge libredwood-gl.dylib) plus the RedwoodAudio HAL plug-in on a macOS runner.
+# The scripts need Apple's iOS SDK, clang and codesign, so this runs on GitHub's macOS
+# runners; nothing is installed on the phone here. Artifacts are picked up on the Linux
+# host and staged into the iOS root offline.
+#
+# Outputs (artifact "spes-userland"):
+#   libOSMesa.8.dylib        -> /redwood/lib/libOSMesa.8.dylib
+#   libredwood-gl.dylib      -> /redwood/lib/libredwood-gl.dylib
+#   RedwoodAudio.driver/     -> /System/Library/Audio/Plug-Ins/HAL/RedwoodAudio.driver
+#   SHA256SUMS, gl.xml, exported-gl.txt, logs
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: userland-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  USERLAND_REPO: https://github.com/oosexgang/hackios-xnu-userland
+  # Pinned by tools/build-spes-{mesa,eagl,audio-hal}-macos.sh
+  USERLAND_SHA: 906425b75e02b4f99eb5d7bb1ef7c9583472d772
+  MESA_TARBALL: https://archive.mesa3d.org/mesa-25.0.7.tar.xz
+  MESA_SHA256: 592272df3cf01e85e7db300c449df5061092574d099da275d19e97ef0510f8a6
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch HackiOS userland
+        run: |
+          git init -q ul
+          git -C ul fetch -q --depth 1 "$USERLAND_REPO" "$USERLAND_SHA"
+          git -C ul checkout -q FETCH_HEAD
+          test "$(git -C ul rev-parse HEAD)" = "$USERLAND_SHA"
+          echo "UL=$GITHUB_WORKSPACE/ul" >> "$GITHUB_ENV"
+
+      - name: Toolchain and SDK
+        run: |
+          brew install bison flex ninja
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XC"
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          SDK=$(DEVELOPER_DIR="$XC/Contents/Developer" xcrun --sdk iphoneos --show-sdk-path)
+          test -d "$SDK"
+          echo "IOS_SDK=$SDK" >> "$GITHUB_ENV"
+          echo "SDK: $SDK"
+          /usr/bin/clang --version
+          mkdir -p research/mesa-build
+          python3 -m venv research/mesa-build/venv
+          research/mesa-build/venv/bin/pip install --quiet --upgrade pip
+          # Mesa 25.0.7 requires meson >= 1.4; pin the 2025 era meson it was tested with.
+          research/mesa-build/venv/bin/pip install --quiet 'meson==1.7.2' mako pyyaml packaging
+          research/mesa-build/venv/bin/meson --version
+
+      - name: Fetch Mesa 25.0.7
+        run: |
+          mkdir -p research/mesa-build
+          curl -fL --retry 3 -o research/mesa-build/mesa-25.0.7.tar.xz "$MESA_TARBALL"
+          echo "$MESA_SHA256  research/mesa-build/mesa-25.0.7.tar.xz" | shasum -a 256 -c -
+
+      - name: Build Mesa freedreno / OSMesa
+        run: |
+          bash tools/build-spes-mesa-macos.sh "$UL" "$IOS_SDK" 2>&1 | tee research/mesa-build/build.log
+
+      - name: Build guarded EAGL bridge
+        run: |
+          bash tools/build-spes-eagl-macos.sh "$UL" "$IOS_SDK" 2>&1 | tee research/mesa-build/eagl.log
+
+      - name: Build RedwoodAudio HAL plug-in
+        run: |
+          bash tools/build-spes-audio-hal.sh "$UL" "$IOS_SDK" research/mesa-build/out 2>&1 | tee research/mesa-build/audio.log
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          for f in libOSMesa.8.dylib libredwood-gl.dylib SHA256SUMS gl.xml exported-gl.txt eagl_gen.h; do
+            cp "research/mesa-build/out/$f" out/ 2>/dev/null || true
+          done
+          cp -R research/mesa-build/out/RedwoodAudio.driver out/ 2>/dev/null || true
+          mkdir -p out/logs
+          cp research/mesa-build/build.log research/mesa-build/eagl.log research/mesa-build/audio.log out/logs/ 2>/dev/null || true
+          ls -la out out/logs
+          (cd out && shasum -a 256 libOSMesa.8.dylib libredwood-gl.dylib RedwoodAudio.driver/RedwoodAudio 2>/dev/null || true)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spes-userland
+          path: out/
+          retention-days: 14
