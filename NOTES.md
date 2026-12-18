@@ -1,4 +1,4 @@
-# Handoff 2026-12-18 — iOS 16.7.16 HFS+ root built on Linux (not flashed)
+# Handoff 2026-12-18 — iOS 16.7.16 root built on Linux, flashed and booted
 
 - **Milestone 2026-12-18: built the iPhone X 16.7.16 (20H392) SWEET root locally on Linux,
   without sudo and without macOS.** Raw 16 GiB case-sensitive journaled HFSX image
@@ -20,22 +20,27 @@
   0700 / `systembag.kb` 0600. Header `HX` v5, attrs `0x80002100`, 4096-byte blocks, 4,194,304
   blocks, journal flags `0x5`, offset 532480, size 8 MiB. `fsck.hfsplus -f -y` ends
   "appears to be OK"; `-n` reports the known fresh-journaled-volume "minor repair (1, 0)" quirk.
-- Full iOS boot image prepared host-only: `shim/out/spes-ios.img` (17,735,680 B; sha256
+- **Milestone 2026-12-18: flashed the sparse root to `userdata` and booted it to the iOS Home
+  Screen.** `fastboot -S 512M flash userdata ~/.cache/spes-ios-root.simg` wrote 24/24 sparse chunks
+  OKAY in 287.226 s; `fastboot boot shim/out/spes-ios.img` sent/booted OKAY. Owner observed the
+  Apple logo, then an unlockable Home Screen with app icons, working touch, **no wallpaper**, and
+  a **very slow** interface. No USB console in this image; the `SWEETLOG` ring has not been pulled
+  yet. Proof: `docs/BOOT-2026-12-18.md`. Android userdata is gone (approved); boot, vendor_boot,
+  modem, persist and backups were not written.
+- Full iOS boot image used: `shim/out/spes-ios.img` (17,735,680 B; sha256
   `3e7469ca334a186da49e1454dddf26212140d848da6ae1e6e52e671b9012c5b2`), built by
   `tools/build-spes-ios.sh xnu/out/kernel.development.sweet dtb/spes-live.dtb`; ADT
   `shim/out/spes-ios.adt` (9,748 B, D22AP `/product` props) and cmdline `rd=ufsroot0
-  ufsroot=userdata ... ufsrw=1 rootrw=1` (see script for the full line). Not sent to the phone.
-- Phone untouched by this milestone: no fastboot command was run and Android userdata still holds
-  Android data. **Next destructive step needs an explicit user yes:** put the phone in fastboot,
-  then `fastboot -S 512M flash userdata ~/.cache/spes-ios-root.simg` (erases Android data; never
-  flash boot/vendor_boot/modem/persist/backups). After the flash Xiaomi ABL fastboot may hang;
-  re-enter fastboot by hand and `fastboot boot shim/out/spes-ios.img`. Keep the live FDT, serials
-  and Apple artifacts out of git/tracker; only claim what a framebuffer/USB log shows.
+  ufsroot=userdata ... ufsrw=1 rootrw=1` (see script for the full line).
 - Tracker: claim 129 approved, so `novaarhum/ios-spes` now maintains `redmi-note-11`; `boot` is
-  already `in-progress` with the 2026-12-17 diagnostic/PID-1 detail and source
-  `docs/BOOT-2026-12-17.md`. No new tracker update for the root build (no device boot yet); prefs
-  updates/posts remain `ask`. After a real flash/boot, propose the next `status-set` with a pushed
-  doc as source.
+  still `in-progress` with the 2026-12-17 diagnostic/PID-1 detail. The 2026-12-18 first full boot
+  is recorded in `docs/BOOT-2026-12-18.md`; a `status-set ... boot works` update is proposed but
+  **not sent** (prefs `updates: ask`; waiting for the user's yes). Touch/wallpaper/performance
+  details are in the boot doc; do not claim GPU acceleration or wallpaper from this boot.
+- Next: pull the persistent `SWEETLOG` ring from the end of `userdata` (temporary recovery + adb,
+  no flash), then try the multi-core/graphics boot image (`tools/build-spes-ios-graphics.sh`) and
+  the Mesa/EAGL userland injection; the current root is stock IPSW userland plus SWEET root tweaks
+  and the boot used `cpus=1` with no `spesgpu*` flags.
 - Build helpers outside git: `~/.cache/spes-root-build/{init.sh,run.sh,make-initramfs.sh,qcmd.py}`
   (also in `/tmp/opencode/` while this host session lasts); APFS tars retained at
   `~/.cache/ipsw/tars/{os,sysos,appos}.tar` for a fast rebuild. For the cross binutils set
