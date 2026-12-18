@@ -95,21 +95,25 @@ MKBOOTIMG="$PWD/research/mkbootimg/mkbootimg.py" CROSS_COMPILE=aarch64-linux-gnu
   `glsync=1`, `sweetkeys=1`, `sweethw=0`, `sweetlog=1`, `sweetfb_noconsole=1`, plus a
   `wlan_mac=` derived from the live FDT (value not recorded here).
 
-## Flashed and booted (result pending)
+## Flashed, booted and logged
 
 On 2026-12-18, after explicit user approval, the phone was rebooted from OrangeFox recovery to
 fastboot and `userdata` was written with `~/.cache/spes-ios-root-gpu.simg`:
 `fastboot -S 512M flash userdata ...` wrote all 24 sparse chunks OKAY in 286.363 s
 (`research/flash-userdata-gpu.log`; only the usual harmless `super` AVB fetch warning appeared).
 Then `fastboot boot shim/out/spes-ios-graphics.img` reported `Sending 'boot.img' (17320 KB) OKAY
-[0.374s]`, `Booting OKAY [0.327s]` (`research/boot-gpu-20261218.log`). The phone left fastboot
-and is booting this image; it has not been observed, and the SWEETLOG has not been pulled.
+[0.374s]`, `Booting OKAY [0.327s]` (`research/boot-gpu-20261218.log`). The phone reached the
+Home Screen; the owner reported it "feels only a bit faster", the lock-screen clock looks better
+and Control Centre icons look glitched. A fresh SWEETLOG was pulled through OrangeFox recovery
+and analysed in `docs/GPU-BOOT-2026-12-18.md`: the FD610 Mesa GPU path ran (renderer=FD610,
+shader pass, 0 GL errors) and median touch-to-swap latency dropped from 140.6 ms to 45.2 ms,
+still on 4 of 6 selected CPUs.
 
 ## Not done yet
 
-- Owner observation of the GPU boot is pending.
+- The Control Centre icon glitch was not explained by the boot log (0 GL errors); a visual
+  description/photo and a `glcensus=1 glframes=1` diagnostic boot are needed.
 - `RedwoodAudio.driver` is built but not installed; the HAL plug-in layout was not changed and no
   audio boot arguments are in the image.
-- GPU acceleration, wallpaper and smoothness are not claimed until the phone boots this image and
-  a fresh SWEETLOG shows the `SPES GL` probe and rendering path. No tracker update was made from
-  this staging step.
+- Smoothness is improved but not fully resolved (median 45.2 ms touch-to-swap; 4/6 CPUs
+  initialized; CPU-side Mesa work dominates). No tracker update was made from this step.

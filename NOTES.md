@@ -1,7 +1,58 @@
 # Handoff 2026-12-18 — iOS 16.7.16 root built on Linux, flashed and booted
 
-## Latest state (evening) — GPU userland staged into offline root, awaiting flash approval
+## Latest state (night) — 785 MHz wins over cache-PTE; JM21 comparison identifies remaining subsystem work
 
+- **785 MHz A610 result**: CI run `50292537748` succeeded and new kernel SHA256
+  `b0fe6fd1fb6e6c3d1232a7b732a704d09402001c2d61b25d6201385e21c3b747` was booted RAM-only.
+  Stable cache0 baseline: measured 772-775 MHz, median touch→swap 18.45 ms in the first 785 MHz
+  log (later confirmation median 16.85 ms), mean 58.59 ms / 66.19 ms, versus 300 MHz median
+  45.25 ms. Cache-PTE variant `spesgpu_cache=1` measured the same clock but had no median win
+  (19.05 ms), worse tail (9 >100 ms vs 7), and SpringBoard/ospredictiond sig10 crashes, so it is
+  rejected. No GPU/SMMU fault lines or backboardd crash are claimed for the stable cache0 run.
+- **JM21 comparison**: `soumarcelino/fiio-jm21-xnu` is a HakiOS export for FiiO JM21 on the same
+  SM6225/Adreno 610 family, but its own README status is broader than its export's validation:
+  `BUILD-STATUS.md` says full standalone compilation/boot was not verified. Useful reference areas
+  for this port are: precise touch polling, USB shell/mailbox, battery/charger policy, CPU frequency
+  raising, haptics, Bluetooth scaffolding and hardware inventory. They are not directly copyable
+  because JM21 uses GT967, PM6125/I2C parts and WCN6750/WCN-specific firmware, while spes uses
+  FocalTech FT5452/FT5461, PM6150/charger blocks, WCN3990 BT/WCN combo and the existing Sweet
+  subsystems. Ranked next work: (1) USB live log/console PHY completion, (2) real gauge/charging
+  confirmation, (3) battery status integration, (4) vibration/haptics after GPIO/I2C ownership,
+  (5) Bluetooth HCI/UART/firmware, (6) storage/APFS resilience and cellular/camera only after core
+  stability. Existing code already covers the base touch, keys, battery fallback, CPU top-state,
+  USB probe/live-log, audio and GPU work; remaining status should stay `unknown` or `broken` until
+  booted hardware proof exists.
+
+## Earlier GPU boot log — FD610 path active, 300 MHz baseline, 45 ms median touch-to-swap
+
+- **GPU boot SWEETLOG pulled and analysed** (`docs/GPU-BOOT-2026-12-18.md`; flush #116, decoded
+  672,649 B / 9,025 lines). Proves the GPU rendering path ran:
+  `SPES GL: renderer=FD610`, `SPES GL: SHADER PASS center=0,255,0 corner=0,0,255`, 8/8
+  `EAGLContext` methods ours, `OpenGL ES 3.2 Mesa 25.0.7; FD610; shaders GLSL ES 3.20`.
+  GPU bring-up tests passed; queued submissions/persistent backend ready; final census
+  4,621 IBs / 929,716 words, 6,117 draws / 301,782 vertices, 563 blits / 564,083,921 px
+  (429 clears / 343,767,501 px); core clock 299-300 MHz. redwood-gl reached 1,520+ frames:
+  rolling 1,400-frame average 23,300 us/frame (3,730 handing on, 547 waiting, 127 copying out,
+  1,386 making IOSurface textures), 410 calls / 67 draws / 375 triangles per frame, 62 shaders /
+  59 programs, **0 errors**, no SpringBoard/backboardd crash.
+- **Latency improved but still CPU-bound**: 40 `touch -> next swap` samples: min 1.2 ms,
+  median **45.2 ms**, mean 77.7 ms, max 291.2 ms, 12/40 >100 ms, 2/40 >250 ms (software boot:
+  median 140.6, mean 206.7, max 715.4, 25/40 >100, 14/40 >250). `SWEET CPU: requested=6
+  selected=4 (limit=8)` and `4/4 CPUs initialized` — only 4 cores came up; silver/gold reached
+  1.9/2.4 GHz; GPU activity is short/sparse (not the bottleneck). Crashes: syncdefaultsd x8,
+  driverkitd x1, mediaserverd x1; xpcproxy/fairplayd.H2/bluetoothd relaunch loops remain.
+  Display remains 89.999 frames/s / 90 Hz direct scanout. 1,208 format-0 `backboardd`
+  IOSurface-create failures appeared in this GPU boot only (then fallback wraps/GL textures).
+- **Owner observation after GPU boot**: reached Home Screen; UI feels **only a bit faster**;
+  lockscreen clock looks better; **Control Centre icons look glitched**. Log has 0 GL errors,
+  so a photo/description and a diagnostic boot with `SWEET_EXTRA_ARGS='glcensus=1 glframes=1'`
+  (to log refused/not-drawn/plainly-drawn CA functions while Control Centre is open) are the
+  next diagnostic step. No code change from the log alone.
+- **Phone state**: currently in OrangeFox recovery (`adb` root works) after the log pull;
+  booted from fastboot with `fastboot boot ~/.cache/orangefox/recovery.img` (no writes). Next
+  action: RAM-boot `shim/out/spes-ios-graphics.img` again (or a census diagnostic image) after
+  the user reports the Control Centre appearance. Tracker prefs `ask`; no new tracker update
+  (boot remains `works`, history 2504).
 - **macOS userland CI succeeded**: run [50274924373](https://github.com/novaarhum/ios-spes/actions/runs/50274924373)
   (from `b8d4109`, macos-15; all steps success). Pinned HackiOS userland `906425b`, Mesa 25.0.7
   tarball sha256 `592272df...`; artifact downloaded to `~/.cache/spes-userland/spes-userland/`.
