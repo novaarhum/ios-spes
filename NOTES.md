@@ -1,4 +1,22 @@
-# Handoff 2026-12-18 — iOS 16.7.16 root built on Linux, flashed and booted
+# Handoff 2026-12-18 (afternoon) — iOS 16.7.16 root built on Linux, flashed and booted
+
+## Latest commits
+- `06cce5a` — Add MDP underrun logging and frame-reporting diagnostics (0208, 0209)
+- `9b4a746` — Fix IOSurface plane row-stride ABI (0171)
+- `bb15816` — Enable SPES USB probe under sweetusb boot arg (0170)
+- `ea4c12a` — Document 785 MHz result and JM21 comparison
+
+## CI & device status
+- Run `50338558325` queued (commit 06cce5a, 0208+0209 patches); macOS runner still capacity limited
+- Phone disconnected currently; last known state: OrangeFox recovery, ready for `git push spes` + boot
+
+## New code/patches
+- `0208-spes-log-mdp-underruns.patch` — read MDP top interrupt status every 5 s, log bit 26 (INTF1 underrun)
+- `0209-spes-count-frames-shown.patch` — count and log 3 cases where half-drawn frames reach the panel
+
+Both are diagnostic-only, no functional GPU/bus changes.
+
+## Earlier GPU boot log — FD610 path active, 300 MHz baseline, 45 ms median touch-to-swap
 
 ## Latest state (night) — 785 MHz wins over cache-PTE; JM21 comparison identifies remaining subsystem work
 
