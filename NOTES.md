@@ -41,8 +41,9 @@
 - Second test image built host-only: `shim/out/spes-ios-smp4.img` (17,735,680 B; sha256
   `3ddc5c86bfe61e4c34a8921668b92ab10fe5486ba2b85041a0db6cefaf12a35e`) via
   `tools/build-spes-ios-optimized.sh` — `cpus=4`, 60 Hz composition, `sweetlog=1`, no GPU flags.
-  `fastboot boot shim/out/spes-ios-smp4.img` was sent/booted OKAY on 2026-12-18 (0.74 s); result
-  on screen pending owner report.
+  `fastboot boot shim/out/spes-ios-smp4.img` was sent/booted OKAY on 2026-12-18 (0.74 s). Owner
+  observation: faster than the single-core boot, but still not completely smooth; wallpaper is
+  now a **solid blue image** (drawn). Software UI is CPU-bound; smoothness needs the GPU userland.
 - Next: record the smp4 boot result, pull the persistent `SWEETLOG` ring from the end of
   `userdata` (temporary OrangeFox recovery + `tools/sweet-log-pull.sh`, read-only), then the
   Mesa/EAGL userland injection (needs macOS `codesign`/iOS SDK or a macOS CI runner) for GPU and
