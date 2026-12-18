@@ -44,10 +44,19 @@
   `fastboot boot shim/out/spes-ios-smp4.img` was sent/booted OKAY on 2026-12-18 (0.74 s). Owner
   observation: faster than the single-core boot, but still not completely smooth; wallpaper is
   now a **solid blue image** (drawn). Software UI is CPU-bound; smoothness needs the GPU userland.
-- Next: record the smp4 boot result, pull the persistent `SWEETLOG` ring from the end of
-  `userdata` (temporary OrangeFox recovery + `tools/sweet-log-pull.sh`, read-only), then the
-  Mesa/EAGL userland injection (needs macOS `codesign`/iOS SDK or a macOS CI runner) for GPU and
-  wallpaper; the current root is stock IPSW userland plus SWEET root tweaks.
+- Next: pull the persistent `SWEETLOG` ring from the end of `userdata` (temporary OrangeFox
+  recovery + `tools/sweet-log-pull.sh`, read-only), then the Mesa/EAGL userland injection for GPU
+  and wallpaper; the current root is stock IPSW userland plus SWEET root tweaks.
+- macOS GPU userland CI set up (user has no Mac): `.github/workflows/userland.yml` (run 50274924373
+  dispatched from `b8d4109` on macos-15) clones `oosexgang/hackios-xnu-userland` @ `906425b`, installs
+  bison/flex/ninja + `meson==1.7.2` venv, fetches `mesa-25.0.7.tar.xz`, runs
+  `tools/build-spes-{mesa,eagl,audio-hal}-macos.sh`, uploads artifact `spes-userland` (libOSMesa.8.dylib,
+  libredwood-gl.dylib, RedwoodAudio.driver, hashes, logs).
+- OrangeFox R11.1_2 MIUI recovery downloaded to `~/.cache/orangefox/{OrangeFox-spes-betaR11.1_2_MIUI.zip,recovery.img}`
+  (from https://orangefox.download/release/65e398eba7139ce4e7e1f424); `recovery.img` sha256
+  `41bfb05287b59ade1a751acc08abae507b39076414ce90c99fefe44d4938b9ba`, 128 MiB, boot header v3,
+  matches the base record. Ready for `fastboot boot recovery.img` + `tools/sweet-log-pull.sh` when
+  the user puts the phone in fastboot (phone was still booted in smp4 iOS at 10:20Z).
 - Build helpers outside git: `~/.cache/spes-root-build/{init.sh,run.sh,make-initramfs.sh,qcmd.py}`
   (also in `/tmp/opencode/` while this host session lasts); APFS tars retained at
   `~/.cache/ipsw/tars/{os,sysos,appos}.tar` for a fast rebuild. For the cross binutils set
