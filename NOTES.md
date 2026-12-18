@@ -46,6 +46,12 @@
   `SPES GL` preflight/renderer lines, GPU service/`spesgpu` gates, frames and `touch -> next
   swap` latency. Update docs/commit; tracker prefs `ask` — no new tracker update yet (boot remains
   `works`, history 2504).
+- **Owner observation after the GPU boot (2026-12-18)**: the phone reaches the Home Screen; the UI
+  feels **only a bit faster** than the 4-core software boot; the **lockscreen clock looks better**;
+  **Control Centre icons look glitched**. No reboot/black screen reported. This is an observation,
+  not proof that the GPU path ran; a fresh SWEETLOG is needed. The phone has no adb/fastboot while
+  in iOS, so the next step is for the owner to re-enter fastboot (Power+Vol-Down), then boot
+  OrangeFox and pull the log.
 
 ## Earlier today — iPhone X 16.7.16 HFSX root built, flashed and booted
 
