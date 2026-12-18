@@ -1,7 +1,55 @@
 # Handoff 2026-12-18 — iOS 16.7.16 root built on Linux, flashed and booted
 
+## Latest state (evening) — GPU userland staged into offline root, awaiting flash approval
+
+- **macOS userland CI succeeded**: run [50274924373](https://github.com/novaarhum/ios-spes/actions/runs/50274924373)
+  (from `b8d4109`, macos-15; all steps success). Pinned HackiOS userland `906425b`, Mesa 25.0.7
+  tarball sha256 `592272df...`; artifact downloaded to `~/.cache/spes-userland/spes-userland/`.
+  Hashes: `libOSMesa.8.dylib` 18,407,840 B `763ee63651f83f18a47c3c4977241721aaae7a65f23e1c65b054524bd385d0cd`;
+  `libredwood-gl.dylib` 563,536 B `ac18913927a4872685eb9ebe19dcca0478970e93ee36c0aa12c256e01e17c522`;
+  `RedwoodAudio.driver/RedwoodAudio` 87,232 B `2bfaaab1dc7e6a7548120c441b1be31b99af1f11ab50c30417ca5747b29df034`
+  (audio built only, **not installed**; no HAL layout change or audio boot args yet).
+- **SWEETLOG pulled and analysed**: `docs/BOOT-LOG-2026-12-18.md` (flush #63; raw 4,198,400 B,
+  decoded 291,089 B). 4 cores alive, SpringBoard + backboardd running, 1125x2436 BGRA screen
+  surfaces with direct scanout, no `SPES GL`/`redwood-gl` markers,
+  `SPES FB: IOAcceleratorES published (no Metal plug-in named)`, 40 `touch -> next swap` samples
+  median 140.6 ms / max 715.4 ms (25/40 >100 ms). Crash noise: syncdefaultsd x10 sig 6,
+  driverkitd x1, webbookmarksd x2; bluetoothd/fairplayd.H2/xpcproxy relaunch loops. Cause of slow
+  UI is the stock software userland without GPU libraries/flags.
+- **GPU userland staged into the offline root** (`docs/GPU-USERLAND-2026-12-18.md`): in QEMU/KVM
+  guest force-mount of `~/.cache/spes-ios-root.img`, created `/redwood/lib` with both libs and
+  replaced `/usr/libexec/backboardd` with a weak dep on `/redwood/lib/libredwood-gl.dylib`.
+  Staged backboardd (started from stock 1,184,848 B sha `7aa6f8bf...`) was re-signed ad-hoc on
+  Linux with `rcodesign` 0.29.0 (`~/.local/rcodesign/...`) using the **real** 80-key entitlements
+  XML extracted from the code-signature SuperBlob slot 5 (7,723 B XML; NOT the unrelated embedded
+  XML plist in `__TEXT` — first attempt used that wrong plist and was discarded before install).
+  Final backboardd 1,172,512 B sha `3139cf83e60fce6e414d88f5db886843c8679a7fda5ccdd2617a15a1c9878f21`;
+  in-guest readback matched all hashes. New raw root sha `9e0c4f5c772b8c286c689d8a9626ed1b57d9bc63360565896b2073f388b40324`;
+  pre-GPU raw backup `~/.cache/spes-ios-root-pre-gpu.img` sha `104989acdd064fd3d39f55550d6876be7a807d0e0cc1ac931d1210c1e0aa43ad`;
+  new sparse `~/.cache/spes-ios-root-gpu.simg` 12,160,048,712 B sha
+  `a57e995107b28563087aa0acba2bc57184ae661756701167f40b0d157d8d37a5`.
+- **Graphics boot image built host-only**: `shim/out/spes-ios-graphics.img`, 17,735,680 B, sha
+  `13767ca38a83debd5b9579d4c904e41d18bd5d518ceff60e09daa0763172ae3f`, via
+  `MKBOOTIMG="$PWD/research/mkbootimg/mkbootimg.py" CROSS_COMPILE=aarch64-linux-gnu- bash
+  tools/build-spes-ios-graphics.sh xnu/out/kernel.development.sweet dtb/spes-live.dtb`
+  (kernel sha `12d4f777...`; cpus=6, sweetfb_hz=60, spesgpu=1 spesgpuprobe=1 spesgpu_mhz=300
+  glsync=1, sweetkeys=1, sweetlog=1; wlan_mac from live FDT not recorded here).
+- **Phone state**: booted in OrangeFox R11.1_2 MIUI recovery with root adb (from the log pull);
+  `recovery` adb shell works. **No flash/boot of the new images yet.**
+- **Next**: ask the user for explicit approval to flash `userdata` with
+  `~/.cache/spes-ios-root-gpu.simg` (phone in fastboot; `fastboot -S 512M flash userdata ...`),
+  then `fastboot boot shim/out/spes-ios-graphics.img`. The user must re-enter fastboot
+  (Power+Vol-Down) if exiting OrangeFox/rebooting; tell/ask before rebooting. After boot, pull
+  SWEETLOG again via OrangeFox and look for `SPES GL` preflight/renderer lines, GPU service,
+  wallpaper smoothness and touch->swap latencies. Update docs/commit; tracker prefs `ask` —
+  no new tracker update (boot remains `works`, history 2504).
+
+## Earlier today — iPhone X 16.7.16 HFSX root built, flashed and booted
+
+## Earlier today — iPhone X 16.7.16 HFSX root built, flashed and booted
+
 - **Milestone 2026-12-18: built the iPhone X 16.7.16 (20H392) SWEET root locally on Linux,
-  without sudo and without macOS.** Raw 16 GiB case-sensitive journaled HFSX image
+  without sudo and without macOS.** Pre-GPU raw 16 GiB case-sensitive journaled HFSX image
   `~/.cache/spes-ios-root.img` (17,179,869,184 B apparent, 11,934 MiB allocated, 11.7 GiB used in
   volume; sha256 `6c0d25ee93366a622ed6b61c93c5b3d50b7883fbb1f04901305855c54e868fd0`). Android
   sparse image `~/.cache/spes-ios-root.simg` (12,140,812,424 B; sha256
