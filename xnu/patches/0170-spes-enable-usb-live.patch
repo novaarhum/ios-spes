@@ -1,0 +1,20 @@
+--- a/bsd/dev/sweet_ufs.c
++++ b/bsd/dev/sweet_ufs.c
+@@ -783,7 +783,15 @@
+ 		int keys = 0;
+ 		(void)PE_parse_boot_argn("sweetkeys", &keys, sizeof(keys));
+ 		if (keys == 1) sweet_keys_init();
+-		printf("SPES: PMIC keys %s; USB disabled\n", keys == 1 ? "requested" : "disabled");
++		int usb = 0;
++		(void)PE_parse_boot_argn("sweetusb", &usb, sizeof(usb));
++		if (usb != 0) {
++			printf("SPES: USB live/device bring-up enabled (sweetusb=%d)\n", usb);
++			sweet_usb_probe();
++		} else {
++			printf("SPES: USB disabled (set sweetusb=1 or 2)\n");
++		}
++		printf("SPES: PMIC keys %s\n", keys == 1 ? "requested" : "disabled");
+ 		spes_cpufreq_init();
+ 		spes_vib_init();
+ 		spes_amp_init();
+*** End Patch
