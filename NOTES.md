@@ -1,3 +1,47 @@
+# Handoff 2026-12-18 — iOS 16.7.16 HFS+ root built on Linux (not flashed)
+
+- **Milestone 2026-12-18: built the iPhone X 16.7.16 (20H392) SWEET root locally on Linux,
+  without sudo and without macOS.** Raw 16 GiB case-sensitive journaled HFSX image
+  `~/.cache/spes-ios-root.img` (17,179,869,184 B apparent, 11,934 MiB allocated, 11.7 GiB used in
+  volume; sha256 `6c0d25ee93366a622ed6b61c93c5b3d50b7883fbb1f04901305855c54e868fd0`). Android
+  sparse image `~/.cache/spes-ios-root.simg` (12,140,812,424 B; sha256
+  `c9059c1cdcaf70ec3fc6b1823274bf9791ab4e3496f7509c9dbae0a0de7f16af`) made with `op10tool
+  img2simg`. Full details and proof: `docs/ROOT-2026-12-18.md`.
+- Sources (ignored): iPhone X 16.7.16 IPSW members in `~/.cache/ipsw/root/` (`087-86698-044.dmg`
+  OS, `087-86593-047.dmg` SystemOS cryptex, `087-86715-047.dmg` AppOS cryptex) read with
+  apfs-fuse; `research/ipsw-x/d22ap.adt` extracted from the IPSW. Because the Linux 9p client
+  returned empty symlink targets for FUSE files, the three APFS trees were tarred on the host and
+  attached to a QEMU/KVM guest as read-only virtio disks; the guest (Alpine linux-lts 7.3.9-0-lts
+  + custom initramfs) ran `mkfs.hfsplus`, GNU tar extraction, `tools/prepare-ios-root.py` and
+  `tools/sweet-root-tweaks.py`.
+- Validated in a read-only guest mount: `/etc -> private/etc`; `/sbin/launchd` 0:0 0755 Mach-O;
+  `/private/var/mobile` 501:501 0711; dyld cache hard links share inode 318414 (link count 2);
+  `libobjc-trampolines.dylib` shares inode 318355; logd dirs 272:272 with `.migrated`; keybag dir
+  0700 / `systembag.kb` 0600. Header `HX` v5, attrs `0x80002100`, 4096-byte blocks, 4,194,304
+  blocks, journal flags `0x5`, offset 532480, size 8 MiB. `fsck.hfsplus -f -y` ends
+  "appears to be OK"; `-n` reports the known fresh-journaled-volume "minor repair (1, 0)" quirk.
+- Full iOS boot image prepared host-only: `shim/out/spes-ios.img` (17,735,680 B; sha256
+  `3e7469ca334a186da49e1454dddf26212140d848da6ae1e6e52e671b9012c5b2`), built by
+  `tools/build-spes-ios.sh xnu/out/kernel.development.sweet dtb/spes-live.dtb`; ADT
+  `shim/out/spes-ios.adt` (9,748 B, D22AP `/product` props) and cmdline `rd=ufsroot0
+  ufsroot=userdata ... ufsrw=1 rootrw=1` (see script for the full line). Not sent to the phone.
+- Phone untouched by this milestone: no fastboot command was run and Android userdata still holds
+  Android data. **Next destructive step needs an explicit user yes:** put the phone in fastboot,
+  then `fastboot -S 512M flash userdata ~/.cache/spes-ios-root.simg` (erases Android data; never
+  flash boot/vendor_boot/modem/persist/backups). After the flash Xiaomi ABL fastboot may hang;
+  re-enter fastboot by hand and `fastboot boot shim/out/spes-ios.img`. Keep the live FDT, serials
+  and Apple artifacts out of git/tracker; only claim what a framebuffer/USB log shows.
+- Tracker: claim 129 approved, so `novaarhum/ios-spes` now maintains `redmi-note-11`; `boot` is
+  already `in-progress` with the 2026-12-17 diagnostic/PID-1 detail and source
+  `docs/BOOT-2026-12-17.md`. No new tracker update for the root build (no device boot yet); prefs
+  updates/posts remain `ask`. After a real flash/boot, propose the next `status-set` with a pushed
+  doc as source.
+- Build helpers outside git: `~/.cache/spes-root-build/{init.sh,run.sh,make-initramfs.sh,qcmd.py}`
+  (also in `/tmp/opencode/` while this host session lasts); APFS tars retained at
+  `~/.cache/ipsw/tars/{os,sysos,appos}.tar` for a fast rebuild. For the cross binutils set
+  `LD_LIBRARY_PATH=$HOME/.local/cross/usr/lib/x86_64-linux-gnu` (the wrappers in
+  `~/.local/xtool/bin` do it themselves; the real `~/.local/cross/usr/bin` tools need it).
+
 # Handoff 2026-12-17 — research, plan, spesctl, tracker setup
 
 - Phone: **Redmi Note 11 (spes, 2201117TG, SM6225, Adreno 610)**, Android 16. **Bootloader
@@ -9,20 +53,20 @@
   `shim/out/spes-diagnostic.img` (sha256 `0ac7914f…f0c690`), `fastboot boot` -> phone framebuffer
   console showed `*** SWEET userspace: init running as PID 1 ***` + repeated
   `SWEET init: still alive` (user observed; no persistent log, `sweetlog=0`). No partition written.
-- Tracker: `novaarhum/ios-spes` registered (repo-add claim 86, fork 807, lineage fork-of
-  AdyaGMD/ios-spes + 6 uses). Prefs: updates `ask`, posts `ask`. `boot` status update proposed
-  (awaiting user yes): keep `in-progress`, detail = RAM diagnostic + PID 1 observation, source =
-  `docs/BOOT-2026-12-17.md` on the pushed commit.
+- Tracker (historical): `novaarhum/ios-spes` registered (repo-add claim 86, fork 807, lineage
+  fork-of AdyaGMD/ios-spes + 6 uses). Prefs: updates `ask`, posts `ask`. Device claim 129 was
+  approved on 2026-12-17 and `status-set redmi-note-11 boot in-progress` with the RAM diagnostic
+  detail/source was applied; see the 2026-12-18 handoff for the current state.
 - Local build setup (no sudo): Ubuntu debs extracted into `~/.local/cross` (clang-18, gcc-15
   aarch64 cross, binutils, cpio); wrappers `~/.local/bin/clang`, `~/.local/bin/cpio`,
   `~/.local/xtool/bin/aarch64-linux-gnu-*` (add `~/.local/xtool/bin` to PATH before building);
   AOSP `mkbootimg.py` in `research/mkbootimg/` (ignored). `op10tool` installed from
   `/tmp/opencode/iOSPlus10` (`cargo install --path tools/op10tool --locked`); `oneios-tool`
   installed from git. `spesctl` built (`tools/spesctl/target/release/spesctl`), tested with stub.
-- Next: return phone to Android, then decide on the iOS root build (needs iPhone X 16.7.16 IPSW +
-  apfs-fuse/hfsplus; `mkiosroot.sh` wants sudo/loop mounts, or use macOS) and confirm the
-  **userdata wipe** before installing anything. Hardware steps after root: screen/GPU (see PLAN.md
-  steps 2–8); USB live log needs the Khaje Femto USB2 PHY enabled (`spesctl` wraps the host side).
+- Next: see the **2026-12-18 handoff** at the top (Linux iOS root image built and validated;
+  flashing to `userdata` still needs an explicit user yes). Hardware steps after root: screen/GPU
+  (see PLAN.md steps 2–8); USB live log needs the Khaje Femto USB2 PHY enabled (`spesctl` wraps
+  the host side).
 - Local tooling outside repo: node/curl/git/adb/fastboot/gh in `~/.local/bin`, cargo in `~/.cargo/bin`;
   tracker CLI at `~/.local/share/iosonand/cli.mjs` (sha256 b8cc15d6…).
 
