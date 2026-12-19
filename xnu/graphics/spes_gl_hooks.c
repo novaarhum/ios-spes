@@ -155,10 +155,8 @@ spes_gl_hooks_install(void)
 	redwood_crash_handlers();
 	orig_function_supported = replace_virtual("function_supported", VSLOT(VT_GLES_CONTEXT, 0x378),
 	    FN_FUNCTION_SUPPORTED, my_function_supported);
-	if (orig_function_supported != NULL) {
-		orig_function_uniform = replace_virtual("function_uniform", VSLOT(VT_GLES_CONTEXT, 0x388),
-		    FN_FUNCTION_UNIFORM, my_function_uniform);
-	}
+	orig_function_uniform = replace_virtual("function_uniform", VSLOT(VT_GLES_CONTEXT, 0x388),
+	    FN_FUNCTION_UNIFORM, my_function_uniform);
 	fprintf(stderr, "redwood-gl: GLESContext hooks: function_supported %s, function_uniform %s\n",
 	    orig_function_supported ? "on" : "OFF", orig_function_uniform ? "on" : "OFF");
 }

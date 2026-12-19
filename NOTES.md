@@ -46,6 +46,13 @@
   `glcensus=1 glframes=1 glnumbers=1 glshaders=1` and capture while the
   owner reproduces Control Centre/lockscreen to verify vibrant/masking/group
   programs.
+- **Userland CI run `50471750346`**: successful macOS build at `8ca8538`/hook commit parent; downloaded artifact `spes-userland` at `/tmp/opencode/spes-userland-50471750346`. Direct verification:
+  `libredwood-gl.dylib` 564,288 B, SHA-256
+  `38b2715748fe7a5a9462ffa7a87d98f5b7d8c8d46ccd8aa` (manifest note: runner-local
+  paths make `shasum -c SHA256SUMS` show ENOENT unless filenames are rebased);
+  `libOSMesa.8.dylib` 18,407,840 B, SHA-256
+  `af8984b417ff0828b56b130e41697b02cc1bf5adf4eea648013efd9d99605a97`.
+  Build log says `mkeagl.py: 409 entries: 356 passed on, 30 by hand, 23 without a function in the library`; no hook compile error; hardware test remains pending.
 - **Wi-Fi**: hw3 boot args had **no `modem=1 wifi=1`** (only added by the
   builder through `SWEET_EXTRA_ARGS`); the log has only
   `IOK SpringBoard ... marconi-wifi -> none`, no WLFW/association lines.
