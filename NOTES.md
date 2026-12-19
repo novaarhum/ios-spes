@@ -1,4 +1,60 @@
-# Handoff 2026-12-19 — USB CDC-ECM live log works on spes (0172)
+# Handoff 2026-12-19 — hw3 GPU observed; CoreAnimation GLESContext hooks missing
+
+## 2026-12-19 hw3 result — visual glitches and Wi-Fi report, hook root cause
+- **hw3 live log final**: `research/spes-live-2026-12-19-hw3.txt` (sha256
+  `592c706beedc549f1a99916ab1d7345b39ffc2255e899647d136e9c8d93637c3`),
+  2,132,329 B / 21,306 lines, 5,503 `redwood-gl:` lines, frames 4–3901,
+  0 GL errors, no panic. Capture began ~82.5 s after boot (so early
+  constructor/preflight lines are not in it). At frame 3800: 68 shaders /
+  63 programs, 385 calls / 90 draws / 442 triangles per frame average,
+  11,699 us/frame; last frames show 5 draws per frame into display surface 4.
+  The `timeout 25 nc -ukl 5140` capture stopped with the local session at
+  ~14:30; the phone was RAM-booted on
+  `shim/out/spes-ios-785-usb-live-hw3.img` (sha256
+  `9c3bb0e984ab39b4c64faae28c0b8622a2c52e5fb4f5e113ba2244fd973504f3`).
+- **Owner report on hw3**: Control Centre icons still glitched as **white
+  circles** (network buttons); lockscreen wallpaper has a **red shade from
+  the top**; several elements share the same **whited-out** graphical issue;
+  **Wi-Fi does not work**.
+- **Visual root cause**: staged `libredwood-gl.dylib` (HackiOS `906425b`)
+  replaces `EAGLContext` methods and exports `redwood_gl_function_values()`/
+  `redwood_gl_function_refused()`, but nothing installs the two
+  `CA::OGL::GLESContext` virtual hooks (`function_supported`,
+  `function_uniform`) that drive them. `ca_context` therefore stays NULL,
+  every draw is seen as function 90 with `function_given[]` zero, and
+  `plain_draw_begin()`/`group_draw_begin()` never create or use the vibrant
+  colour-matrix (function 45 `vcm`), masking (function 20 `c4p`) or group
+  vibrant programs. This matches the hw3 log: only `(as they are)` and
+  `(through a table)` programs, four unnamed plain draws (lines
+  1042/1073/1074/1076), and zero vibrant/masking/group/function-number/
+  refusal lines.
+- **Same-cache hook reference**: `references/ios-topaz/userland/gpu/topaz_inject.c`
+  targets this iPhone X 16.7.16 (20H392) cache: `VT_GLES_CONTEXT
+  0x1d5b2f6e8`, `FN_FUNCTION_SUPPORTED 0x1884b2164`, `FN_FUNCTION_UNIFORM
+  0x1884b21ac`, VSLOT offsets `0x378`/`0x388` (slot values validated before
+  patching). Verified against the extracted cache in `~/.cache/spes-dsc`:
+  `function_supported` is at `0x1884b2164` and the vtable slots match.
+- **New local code (not built/booted yet)**: added
+  `xnu/graphics/spes_gl_hooks.c` adapting that hook logic to our layout; it
+  validates each slot, gates on `getprogname() == "backboardd"`, logs
+  `redwood-gl: GLESContext hooks: ...`, and records crash PC/LR.
+  `tools/build-spes-eagl-macos.sh` now injects `spes_gl_hooks_install()`
+  after `spes_gl_preflight()` and compiles the file into
+  `libredwood-gl.dylib`. Next: run `userland.yml` CI, stage the rebuilt
+  library into the offline root via QEMU (backup first; `userdata` flash only
+  with user approval), RAM-boot with
+  `glcensus=1 glframes=1 glnumbers=1 glshaders=1` and capture while the
+  owner reproduces Control Centre/lockscreen to verify vibrant/masking/group
+  programs.
+- **Wi-Fi**: hw3 boot args had **no `modem=1 wifi=1`** (only added by the
+  builder through `SWEET_EXTRA_ARGS`); the log has only
+  `IOK SpringBoard ... marconi-wifi -> none`, no WLFW/association lines.
+  Next: audit `xnu/patches/0099-spes-modem-wifi.patch` SMMU/DMA ownership
+  against `references/ios-rain/xnu/patches/1047`–`1053` and
+  `docs/SPES-AUDIO-WIFI.md`; only then consider a diagnostic boot with
+  `modem=1 wifi=1`. Tracker prefs remain `ask`/`ask`; no tracker update.
+
+# Earlier handoff 2026-12-19 — USB CDC-ECM live log works on spes (0172)
 
 ## 2026-12-19 latest — USB live log up
 - **CI run `50467900962` success** (commit `78f9d6b`, patch 0172): kernel

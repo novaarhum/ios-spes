@@ -14,7 +14,8 @@ from pathlib import Path
 import sys
 s=Path(sys.argv[1]).read_text()
 a='__attribute__((constructor)) static void\ninstall(void)\n{'
-b='extern int spes_gl_preflight(void);\n'+a+'\n\tif (!spes_gl_preflight()) return;'
+b=('extern int spes_gl_preflight(void);\n'
+   'extern void spes_gl_hooks_install(void);\n'+a+'\n\tif (!spes_gl_preflight()) return;\n\tspes_gl_hooks_install();')
 assert s.count(a)==1
 Path(sys.argv[2]).write_text(s.replace(a,b))
 PY
@@ -24,6 +25,7 @@ patch -s "$out/eagl-spes.c" < "$root/tools/eagl-attach-gpu.patch"
  -DGL_GLEXT_PROTOTYPES -I"$out" -I"$src" -I"$root/research/mesa-build/mesa-25.0.7/include" \
  -framework CoreFoundation -framework IOKit -framework IOSurface -lobjc \
  "$out/eagl-spes.c" "$src/gl_osmesa.c" "$root/xnu/graphics/spes_gl_preflight.c" \
+ "$root/xnu/graphics/spes_gl_hooks.c" \
  "$out/libOSMesa.8.dylib" -o "$out/libredwood-gl.dylib"
 codesign --force --sign - "$out/libOSMesa.8.dylib" "$out/libredwood-gl.dylib"
 codesign --verify "$out/libOSMesa.8.dylib"
