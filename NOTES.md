@@ -1,6 +1,34 @@
-# Handoff 2026-12-19 — hw2 log: USB probe hung on stale SM7150 addresses; 0172 ports khaje USB
+# Handoff 2026-12-19 — USB CDC-ECM live log works on spes (0172)
 
-## 2026-12-19 latest
+## 2026-12-19 latest — USB live log up
+- **CI run `50467900962` success** (commit `78f9d6b`, patch 0172): kernel
+  sha256 `d9d8c37c54755f225aa2b3556c372611b16dd57a408d1a390095195239d40f8a`
+  (`xnu/out/kernel.development.sweet`; previous hw2 kernel backed up as
+  `xnu/out/kernel.development.sweet.0170-0171`). Kernel artifact downloaded
+  partially (kernel + SHA256SUMS verified; dSYM extras hit /tmp quota).
+- **hw3 image built and RAM-booted**:
+  `shim/out/spes-ios-785-usb-live-hw3.img` sha256
+  `9c3bb0e984ab39b4c64faae28c0b8622a2c52e5fb4f5e113ba2244fd973504f3`
+  (cpus=6, spesgpu_mhz=785, sweethw=1, sweetusb=2, sweetusblog=1,
+  glcensus=1, glframes=1, touch_lat=1). Boot log `research/boot-usb-hw3-20261219.log`.
+- **USB works**: host enumerated at 14:06:55 as `1209:0001 ios-sweet
+  "Sweet iOS (USB Ethernet)"` (CDC-ECM, host MAC 02:00:5e:77:ee:01,
+  interface `enx02005e77ee01`, driver cdc_ether). NetworkManager connection
+  `sweet-usb` (no sudo needed via polkit) assigns 192.168.7.1/24; ping to the
+  phone 192.168.7.2 answers 0% loss ~0.6–1.4 ms.
+- **Live kernel log received** via UDP 5140 into
+  `research/spes-live-2026-12-19-hw3.txt` (651,135 B, 7,244 lines at kill;
+  `SWEET USB: ue0 rx 51 tx 233 frames` seen). Log shows launchd/SpringBoard,
+  backboardd, redwood-gl draws, touch→swap lines (mostly 3–30 ms, some
+  90–270 ms spikes during boot/load), no panic line found. Phone is running
+  iOS; control-centre icon observation still needs owner check on hw3.
+- **How to capture again**: with the phone on hw3 and host interface up,
+  `timeout 25 nc -ukl 5140 > research/out.txt` (or `tools/sweet-usbnet.sh`
+  with sudo); NM connection can be removed with `nmcli con delete sweet-usb`.
+  Full boot log before the interface came up is in the SWEETLOG ring; pull it
+  from OrangeFox with `tools/sweet-log-pull.sh` when needed.
+
+## Earlier 2026-12-19 — hw2 log diagnosis
 - **Pulled hw2 SWEETLOG from OrangeFox recovery** via `tools/sweet-log-pull.sh`:
   `research/spes-log-2026-12-19-usb-hw2.txt` (33,542 B, ring only this boot).
   It proves the hw2 kernel hung during boot: after
