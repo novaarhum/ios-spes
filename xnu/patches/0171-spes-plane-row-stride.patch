@@ -1,14 +1,26 @@
-Plane bytes-per-row ABI: put each plane's stride where iOS 16 reads it.
+From 9b4a74666886edea8c014af17ab4401e5d40943b Mon Sep 17 00:00:00 2001
+From: arhum <arhum@localhost>
+Date: Fri, 18 Dec 2026 18:40:00 +0000
+Subject: [PATCH] spes-0171: fix IOSurface plane row-stride ABI
 
-IOSurfaceClientGetBytesPerRowOfPlane loads client + 0xe0 + 0x80*plane;
-the plane block itself reads bytes-per-row at +0x10. Writing at +0x08 made
-multi-plane surfaces report 0 bytes per row. This is a small IOSurface result
-layout fix from ios-rain 1045; it does not change allocation or scanout.
+IOSurfaceClientGetBytesPerRowOfPlane (iOS 16) loads
+client + 0xe0 + 0x80 * plane = plane block + 0x10 of the lock/lookup
+result. We wrote the stride at + 0x08, which no getter reads, so every
+multi-plane surface (420v video frames) reported 0 bytes per row.
 
+Adapted from ios-rain 1045 (same fix).
+---
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
 --- a/iokit/Kernel/arm/SweetSurface.cpp
 +++ b/iokit/Kernel/arm/SweetSurface.cpp
-@@
+@@ -807,7 +807,9 @@ sweet_surface_fill_result(SweetSurface *s, SweetSurfaceRef *ref, uint8_t *out)
+ 		const struct sweet_surface_plane *pl = &s->planes[i];
+ 		put32(p, 0x00, pl->width);
+ 		put32(p, 0x04, pl->height);
 -		put32(p, 0x08, pl->bytesPerRow);
-+		/* iOS 16 plane ABI: IOSurfaceClientGetBytesPerRowOfPlane reads +0x10. */
++		/* spes: IOSurfaceClientGetBytesPerRowOfPlane reads plane +0x10 (client +0xe0 + 0x80*plane);
++		 * +0x08 is read by no getter. With the stride at +0x08 every multi-plane surface said 0. */
 +		put32(p, 0x10, pl->bytesPerRow);
-*** End Patch
+ 		put32(p, 0x0c, pl->offset);
+ 		put32(p, 0x14, pl->size);
+ 		memcpy(p + 0x18, &pl->bytesPerElement, 2);
