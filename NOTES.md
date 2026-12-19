@@ -1,6 +1,37 @@
-# Handoff 2026-12-18 (afternoon) — iOS 16.7.16 root built on Linux, flashed and booted
+# Handoff 2026-12-19 — CI success with 0170 + fixed 0171; hw2 USB image booted, no USB enum
 
-## Latest commits
+## 2026-12-19 progress
+- **CI run `50465170337` success** (08:32 UTC, commit `a9ae6df`): kernel
+  `xnu/out/kernel.development.sweet` sha256
+  `058cb8eec46841b02ea795ccdcc9ae22268fd6bd948bd2c42d8ed8d3a3e81452`.
+  Previous 785 baseline kernel backed up at
+  `xnu/out/kernel.development.sweet.785-baseline`. Includes `0170` (USB probe
+  under `sweetusb`) and fixed `0171` (IOSurface plane row-stride at +0x10).
+- **Patch cleanup (`a9ae6df`)**: original `0171` was malformed (no unified-diff
+  header, rejected by CI in run `50464580081`); rewritten as valid diff adapted
+  from ios-rain 1045 and verified with `git apply --check`. Dropped temporary
+  `0208`/`0209` (from ios-rain 1028/1032): their context does not match our
+  diverged SweetFramebuffer.cpp; re-add adapted later if wanted.
+- **Rebuilt images** from the new kernel:
+  - `shim/out/spes-ios-785-usb-live-hw2.img` sha256
+    `ba880febc57de3cd459f6e098a5dfd0c4053ee43b1c5467c4036f32c2ae454d7`
+    (same args as hw1 + `sweethw=1 sweetusb=2 sweetusblog=1 glcensus=1 glframes=1
+    touch_lat=1`)
+  - `shim/out/spes-ios-785-cache0-newk.img` sha256
+    `87c94df00c8d25b4e0e602bda18d75dbe37d40a6d545a8ec79da13d0a0653b2a`
+    (stable cache0 args).
+- **hw2 booted RAM-only at ~13:37 local** (`fastboot boot
+  shim/out/spes-ios-785-usb-live-hw2.img`: Sending/Booting OKAY,
+  `research/boot-usb-hw2-20261219.log`). Host saw `usb 2-3: USB disconnect`
+  but **no USB re-enumeration** (no 1209 CDC-ECM, no fastboot/adb) after ~2 min.
+  Did not capture live log; need SWEETLOG pull from recovery to see whether the
+  kernel reached `SPES: USB live/device bring-up enabled (sweetusb=2)` / whether
+  sweet_usb_probe ran or hung.
+- **Phone state**: USB unattached/unresponsive after boot; needs manual reboot
+  to OrangeFox recovery or fastboot before pulling log (`tools/sweet-log-pull.sh`)
+  or booting `spes-ios-785-cache0-newk.img`.
+
+## Previous handoff — Latest commits
 - `06cce5a` — Add MDP underrun logging and frame-reporting diagnostics (0208, 0209)
 - `9b4a746` — Fix IOSurface plane row-stride ABI (0171)
 - `bb15816` — Enable SPES USB probe under sweetusb boot arg (0170)
