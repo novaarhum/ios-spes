@@ -1,0 +1,94 @@
+--- a/bsd/dev/sweet_usb.c
++++ b/bsd/dev/sweet_usb.c
+@@ -38,27 +38,34 @@
+ void sweet_usb_probe(void);
+ static void sweet_usb_gadget_start(vm_offset_t dwc);
+ extern ppnum_t pmap_find_phys(pmap_t pmap, addr64_t va);
++extern bool spes_smmu_identity(uint32_t sid, uint32_t mask, const char *name);
+ 
+-#define GCC_PA                  0x00100000
+-#define GCC_SIZE                0x00090000
+-#define GCC_USB30_PRIM_GDSCR    0x0f004         /* bit 31: power on */
++/*
++ * spes (SM6225 khaje): GCC 0x1400000, usb30_prim GDSC 0x141a004 (DT), branch
++ * clocks from gcc-khaje.c; DWC3 core 0x4e00000 (DT ssusb@4e00000, qscratch at
++ * core + 0xf8800). The HS PHY is a SNPS femto at 0x1613000, not a QUSB2.
++ * Adapted from ios-rain 0988.
++ */
++#define GCC_PA                  0x01400000
++#define GCC_SIZE                0x000a0000
++#define GCC_USB30_PRIM_GDSCR    0x1a004         /* bit 31: power on */
+ #define CBCR_CLK_OFF            (1u << 31)
+ 
+ static const struct {
+ 	const char *name;
+ 	uint32_t    off;
+ } usb_cbcr[] = {
+-	{ "master", 0x0f010 },
+-	{ "sleep", 0x0f014 },
+-	{ "utmi", 0x0f018 },
+-	{ "cfg-noc-axi", 0x0502c },
+-	{ "aggre-axi", 0x8201c },
+-	{ "ahb2phy", 0x6a004 },
+-	{ "clkref", 0x8c010 },
++	{ "master", 0x1a010 },
++	{ "sleep", 0x1a014 },
++	{ "utmi", 0x1a018 },
++	{ "cfg-noc-axi", 0x1a084 },
++	{ "sys-noc-axi", 0x1a080 },
++	{ "ahb2phy", 0x1d008 },
++	{ "clkref", 0x9f000 },
+ };
+ 
+-#define DWC3_PA                 0x0a600000
+-#define DWC3_SIZE               0x0000d000
++#define DWC3_PA                 0x04e00000
++#define DWC3_SIZE               0x0000e000
+ #define QUSB2_PA                0x088e2000
+ #define QUSB2_SIZE              0x00000400
+ 
+@@ -73,11 +80,11 @@
+ void
+ sweet_usb_probe(void)
+ {
+-	int enabled = 1;
++	int enabled = 0;
+ 	uint32_t gdscr, cbcr[sizeof(usb_cbcr) / sizeof(usb_cbcr[0])];
+ 	bool clocks_on = true;
+ 
+-	/* sweetusb=0 off, 1 (default) report state only, 2 also start the USB device */
++	/* sweetusb=0 off, 1 report state only, 2 also start the USB device */
+ 	PE_parse_boot_argn("sweetusb", &enabled, sizeof(enabled));
+ 	if (!enabled) {
+ 		return;
+@@ -116,6 +123,9 @@
+ 	if (enabled >= 2) {
+ 		sweet_usb_gadget_start(dwc);
+ 	}
++	if (enabled) {
++		return;         /* spes: SNPS femto PHY at 0x1613000, no QUSB2 to read */
++	}
+ 	if (cbcr[5] & CBCR_CLK_OFF) {
+ 		printf("SWEET USB: ahb2phy clock off; QUSB2 PHY not read\n");
+ 		return;
+@@ -164,7 +174,7 @@
+  * session; Linux dwc3-qcom forces that in software when the charger
+  * reports a cable (dwc3_qcom_vbus_override_enable).
+  */
+-#define QSCRATCH_PA             0x0a6f8800
++#define QSCRATCH_PA             0x04ef8800
+ #define QSCRATCH_HS_PHY_CTRL    0x10
+ #define   UTMI_OTG_VBUS_VALID   (1u << 20)
+ #define   SW_SESSVLD_SEL        (1u << 28)
+@@ -828,6 +838,11 @@
+ 		return;
+ 	}
+ 	ud.dma_pa = ptoa_64(pn);
++	/* the DWC3's DMA goes through the apps SMMU (DT iommus = <&apps_smmu 0x120 0>) */
++	if (!spes_smmu_identity(0x120u, 0u, "USB")) {
++		printf("SWEET USB: no SMMU identity bank for SID 0x120: device mode not started\n");
++		return;
++	}
+ 	ud_if_create();
+ 
+ 	/* Device controller soft reset (PHY and global setup stay as ABL left them). */

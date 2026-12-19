@@ -1,6 +1,33 @@
-# Handoff 2026-12-19 — CI success with 0170 + fixed 0171; hw2 USB image booted, no USB enum
+# Handoff 2026-12-19 — hw2 log: USB probe hung on stale SM7150 addresses; 0172 ports khaje USB
 
-## 2026-12-19 progress
+## 2026-12-19 latest
+- **Pulled hw2 SWEETLOG from OrangeFox recovery** via `tools/sweet-log-pull.sh`:
+  `research/spes-log-2026-12-19-usb-hw2.txt` (33,542 B, ring only this boot).
+  It proves the hw2 kernel hung during boot: after
+  `SPES: USB live/device bring-up enabled (sweetusb=2)` there is **no**
+  `SWEET USB:` line and never `SPES CPUFREQ:` / `BSD root: ufsroot0` /
+  `launchd`; only async touch/GPU threads continued (SMP samples, touch
+  errors, keys). So the host never saw USB because userspace never started.
+- **Root cause**: `bsd/dev/sweet_usb.c` still had SM7150/topaz addresses from
+  0072: GCC `0x00100000` (the first `usb_rd(gcc, 0x0f004)` at physical
+  `0x0010f004` hangs; live khaje DT has `/soc/clock-controller@1400000`),
+  DWC3 `0x0a600000` (DT `ssusb@4e00000`), QSCRATCH `0x0a6f8800`
+  (`0x04ef8800`), and QUSB2 PHY `0x088e2000` (spes uses SNPS femto HS PHY
+  `0x1613000`). Addresses from `dtb/spes-live.dtb` and `sweet_touch.c`/
+  `spes_amp.c` (both already use GCC `0x01400000`).
+- **New patch `0172-spes-usb-khaje-addresses.patch`** (adapted from ios-rain
+  0988, which brought USB up on SM6225 redmi-10c): GCC `0x01400000` size
+  `0xa0000`, GDSCR `0x1a004`, gcc-khaje branch CBCR offsets
+  (master/sleep/utmi/cfg-noc-axi/sys-noc-axi/ahb2phy/clkref), DWC3
+  `0x04e00000` size `0xe000`, QSCRATCH `0x04ef8800`, skip the QUSB2 probe
+  when enabled, and add an apps-SMMU identity bank for USB SID `0x120`
+  (DT `iommus = <&apps_smmu 0x120 0>`) using existing `spes_smmu_identity`.
+  Verified `git apply --check` cleanly alongside 0170/0171 in `/tmp/opencode/bt-check/xnu`.
+  Not compiled/booted yet. Also note ios-rain 1006 has optional `sweetusb=3`
+  self power-up (RPM L12/L15, GDSC/RCG/BCR, femto PHY DT params) if fastboot
+  boot does not leave clocks/PHY up.
+
+## Earlier 2026-12-19 progress
 - **CI run `50465170337` success** (08:32 UTC, commit `a9ae6df`): kernel
   `xnu/out/kernel.development.sweet` sha256
   `058cb8eec46841b02ea795ccdcc9ae22268fd6bd948bd2c42d8ed8d3a3e81452`.
@@ -27,9 +54,8 @@
   Did not capture live log; need SWEETLOG pull from recovery to see whether the
   kernel reached `SPES: USB live/device bring-up enabled (sweetusb=2)` / whether
   sweet_usb_probe ran or hung.
-- **Phone state**: USB unattached/unresponsive after boot; needs manual reboot
-  to OrangeFox recovery or fastboot before pulling log (`tools/sweet-log-pull.sh`)
-  or booting `spes-ios-785-cache0-newk.img`.
+- **Phone state (after log pull)**: in OrangeFox recovery (adb root, RAM-booted
+  from fastboot); no writes pending.
 
 ## Previous handoff — Latest commits
 - `06cce5a` — Add MDP underrun logging and frame-reporting diagnostics (0208, 0209)
