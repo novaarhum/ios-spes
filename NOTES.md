@@ -25,7 +25,10 @@
   sweetusblog=1 glcensus=1 glframes=1 glnumbers=1 glshaders=1 touch_lat=1` (+wlan_mac).
   Built with `MKBOOTIMG=…/research/mkbootimg/mkbootimg.py` (script requires MKBOOTIMG).
   hw3 image backed up at `/tmp/opencode/hw3-backup.img`; `shim/out/spes-ios-graphics.img`
-  now equals hw4.
+  now equals hw4. Also prebuilt Wi-Fi diagnostic variant
+  `shim/out/spes-ios-785-gl-hooks-wifi-hw4.img` sha256
+  `1ae3c260d903d3030b56a7cff79abdccbff0f4dc3789b797d955859f63db1701` (same args plus
+  `modem=1 wifi=1`).
 - **Wi-Fi audit done**: `docs/WIFI-AUDIT-2026-12-21.md`. 0099 SID `0x1a0/1` and MSA
   `0x51900000+0x100000` match the live DT; identity SMMU CB (`SCTLR.M=0`) is consistent
   with the physical-address-only 16 MiB pool at `0xE0000000` (write-combined) but has no
