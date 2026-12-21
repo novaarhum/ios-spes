@@ -1,3 +1,56 @@
+# Handoff 2026-12-21 — gl-hooks library staged, hw4 image built, Wi-Fi audit done
+
+## 2026-12-21 progress (no phone attached)
+- **Repo state at start**: working tree clean, `spes` in sync with `origin/spes` (last
+  commit `88cdbab`, GLESContext hooks). Nothing to commit/push for step 1.
+- **New CoreAnimation hook library staged into offline root** (CI run `50471750346`
+  artifact, `libredwood-gl.dylib` 564,288 B sha256
+  `38b2715748fe7a5a9462ffa7a87d98fd5a44dfb1c5e165b1d7ff8c9b46ccd8aa`). Staged on host
+  via the existing QEMU/KVM Alpine guest (HFS+ at `/mnt`, 9p share `glshare`); in-guest
+  `cp`/`chmod 755`/`sync` and `sha256sum` readback matched the new hash. Old library
+  (sha `ac18913927a4872685eb9ebe19dcca0478970e93ee36c0aa12c256e01e17c522`) backed up
+  on host at `/tmp/opencode/host-share-gl-hooks/libredwood-gl-old.dylib`; previous
+  proven sparse root remains `~/.cache/spes-ios-root-gpu.simg` (sha `a57e9951…`).
+  Guest unmounted and powered off (`powerdown`), QEMU stopped.
+  Final raw image `~/.cache/spes-ios-root-gl-hooks.img` 17,179,869,184 B sha256
+  `2450fdcf2fac2a1e23f4050bb9b42addbf6aa9e67778bb2564e6b105679b7483`.
+  Sparse image `~/.cache/spes-ios-root-gl-hooks.simg` 12,159,995,532 B sha256
+  `5f539f5233b546b86125e5906d5ce50686250f66500095d86b8ce01214ebef60` (built with
+  `op10tool img2simg`; OSMesa left at the working 763ee636… build deliberately).
+- **hw4 diagnostic boot image built host-only**:
+  `shim/out/spes-ios-785-gl-hooks-hw4.img` sha256
+  `1715db9acf527beccd554d6d99228daf6b0f5f09372a1c807c06f41ac3be8005`; same kernel
+  `xnu/out/kernel.development.sweet` sha `d9d8c37c…` (0172) and same args as hw3 plus
+  `glnumbers=1 glshaders=1`: cpus=6, fb_hz=60, spesgpu_mhz=785, `sweethw=1 sweetusb=2
+  sweetusblog=1 glcensus=1 glframes=1 glnumbers=1 glshaders=1 touch_lat=1` (+wlan_mac).
+  Built with `MKBOOTIMG=…/research/mkbootimg/mkbootimg.py` (script requires MKBOOTIMG).
+  hw3 image backed up at `/tmp/opencode/hw3-backup.img`; `shim/out/spes-ios-graphics.img`
+  now equals hw4.
+- **Wi-Fi audit done**: `docs/WIFI-AUDIT-2026-12-21.md`. 0099 SID `0x1a0/1` and MSA
+  `0x51900000+0x100000` match the live DT; identity SMMU CB (`SCTLR.M=0`) is consistent
+  with the physical-address-only 16 MiB pool at `0xE0000000` (write-combined) but has no
+  IOMMU isolation; firmware read-only from `modem_a` with CRC32, no EFS writes. Gap:
+  0099 has **no RPM rail votes/power-cycle** (0 hits for ldoa/clka/rpm_write). ios-rain
+  final recipe from 1049–1053: vote L8A 640 mV/L16A 1.8 V/L17A 1.304 V/L23A 3.0 V
+  (100 mA, swen=1, both sets) before modem_boot when wifi=1; rails off 100 ms first;
+  do NOT enable RF_CLK1/2 (`clka` 4/5) and keep L23A at 3.0 V (1052: radio went deaf);
+  do NOT zero MSA from CPU (1053: stores to PIL Reserved hung the modem thread).
+  `spes_rpm_kvp(set,type,id,key,value)` (patch 0142) is the existing RPM hook for a
+  follow-up rail patch. 1047 (5 GHz join preference) optional later; 1048 unrelated.
+- **Phone not attached** at time of handoff: no fastboot/adb USB device present.
+- **Next concrete step (needs owner + explicit approval)**:
+  1. Owner connects phone in fastboot.
+  2. Flash userdata with `~/.cache/spes-ios-root-gl-hooks.simg` (destructive; user
+     approval required; `fastboot -S 512M flash userdata …`).
+  3. `fastboot boot shim/out/spes-ios-785-gl-hooks-hw4.img`, bring up USB CDC-ECM,
+     capture `timeout 25 nc -ukl 5140 > research/out.txt` while the owner opens Control
+     Centre/lockscreen; verify `redwood-gl: GLESContext hooks: function_supported …,
+     function_uniform …` and vibrant (45)/masking (20)/group program lines.
+  4. Wi-Fi diagnostic boot needs `modem=1 wifi=1` added to `SWEET_EXTRA_ARGS` (rebuild
+     boot image; hw4 does not include them) and the log checked for SMMU identity ->
+     `cap` results. If cap fails err 119, write the 1049+1051+1052 rail patch.
+  5. Tracker prefs remain `ask`/`ask`; no tracker update this session.
+
 # Handoff 2026-12-19 — hw3 GPU observed; CoreAnimation GLESContext hooks missing
 
 ## 2026-12-19 hw3 result — visual glitches and Wi-Fi report, hook root cause
